@@ -1,0 +1,6 @@
+---
+- name: Restart simple-webapp
+  ansible.builtin.systemd:
+    name: simple-webapp
+    state: restarted
+    daemon_reload: true

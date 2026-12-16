@@ -1,0 +1,18 @@
+---
+- name: Step 1 - Base OS hardening on all VMs
+  hosts: all
+  become: true
+  roles:
+    - hardening
+
+- name: Step 2 - Configure Flask backend servers
+  hosts: app
+  become: true
+  roles:
+    - backend
+
+- name: Step 3 - Configure HAProxy with Let's Encrypt TLS
+  hosts: haproxy
+  become: true
+  roles:
+    - haproxy

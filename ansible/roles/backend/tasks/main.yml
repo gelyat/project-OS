@@ -1,0 +1,78 @@
+---
+- name: Install Python, Git and venv
+  ansible.builtin.apt:
+    name:
+      - git
+      - python3
+      - python3-pip
+      - python3-venv
+    state: present
+    update_cache: true
+
+- name: Clone simple-webapp-flask repository
+  ansible.builtin.git:
+    repo: "https://github.com/mmumshad/simple-webapp-flask.git"
+    dest: /opt/simple-webapp-flask
+    version: master
+    force: true
+  notify: Restart simple-webapp
+
+- name: Install Flask, PyMySQL, cryptography and Gunicorn in venv
+  ansible.builtin.pip:
+    name:
+      - flask
+      - pymysql
+      - cryptography
+      - gunicorn
+    virtualenv: /opt/simple-webapp-flask/venv
+    virtualenv_command: python3 -m venv
+
+- name: Create protected directory for DB secrets
+  ansible.builtin.file:
+    path: /etc/simple-webapp
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+
+- name: Deploy encrypted DB credentials from Vault
+  ansible.builtin.template:
+    src: db.env.j2
+    dest: /etc/simple-webapp/db.env
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  notify: Restart simple-webapp
+
+- name: Deploy wsgi wrapper with /health and /db routes
+  ansible.builtin.template:
+    src: wsgi.py.j2
+    dest: /opt/simple-webapp-flask/wsgi.py
+    owner: www-data
+    group: www-data
+    mode: "0644"
+  notify: Restart simple-webapp
+
+- name: Set ownership on application directory
+  ansible.builtin.file:
+    path: /opt/simple-webapp-flask
+    owner: www-data
+    group: www-data
+    recurse: true
+
+- name: Install systemd unit for simple-webapp
+  ansible.builtin.template:
+    src: simple-webapp.service.j2
+    dest: /etc/systemd/system/simple-webapp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart simple-webapp
+
+- name: Enable and start simple-webapp
+  ansible.builtin.systemd:
+    name: simple-webapp
+    state: started
+    enabled: true
+    daemon_reload: true

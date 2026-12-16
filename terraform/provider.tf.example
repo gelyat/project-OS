@@ -1,0 +1,15 @@
+terraform {
+  required_version = ">= 1.5.0"
+  required_providers {
+    vkcs = {
+      source  = "vk-cs/vkcs"
+      version = "~> 0.17.0"
+    }
+  }
+}
+
+# Учётные данные (OS_USERNAME, OS_PASSWORD, OS_PROJECT_ID, OS_AUTH_URL)
+# загружаются из переменных окружения командой: source ~/tf-user-openrc.sh
+provider "vkcs" {
+  region = "RegionOne"
+}

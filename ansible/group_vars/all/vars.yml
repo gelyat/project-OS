@@ -1,0 +1,4 @@
+---
+haproxy_private_ip: "192.168.160.251"
+flask_app_port: 5000
+domain_name: "leonteva-prod.duckdns.org"

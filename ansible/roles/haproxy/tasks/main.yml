@@ -1,0 +1,56 @@
+---
+- name: Install HAProxy and Certbot
+  ansible.builtin.apt:
+    name:
+      - haproxy
+      - certbot
+    state: present
+    update_cache: true
+
+- name: Create HAProxy certs directory
+  ansible.builtin.file:
+    path: /etc/haproxy/certs
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check if combined TLS certificate exists
+  ansible.builtin.stat:
+    path: /etc/haproxy/certs/site.pem
+  register: haproxy_cert
+
+- name: Stop HAProxy before standalone certbot challenge
+  ansible.builtin.service:
+    name: haproxy
+    state: stopped
+  when: not haproxy_cert.stat.exists
+
+- name: Obtain Let's Encrypt certificate
+  ansible.builtin.command: >
+    certbot certonly --standalone --non-interactive --agree-tos
+    --register-unsafely-without-email -d {{ domain_name }}
+  when: not haproxy_cert.stat.exists
+
+- name: Combine fullchain and privkey into site.pem
+  ansible.builtin.shell: >
+    cat /etc/letsencrypt/live/{{ domain_name }}/fullchain.pem
+    /etc/letsencrypt/live/{{ domain_name }}/privkey.pem
+    > /etc/haproxy/certs/site.pem && chmod 600 /etc/haproxy/certs/site.pem
+  when: not haproxy_cert.stat.exists
+
+- name: Deploy haproxy.cfg
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/haproxy -c -f %s"
+  notify: Reload haproxy
+
+- name: Enable and start HAProxy
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true

@@ -1,0 +1,4 @@
+---
+ufw_allowed_ports:
+  - 22
+ufw_allow_flask_from_haproxy: true

@@ -1,0 +1,22 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+terraform.tfvars
+terraform/provider.tf
+*.exe
+
+# SSH private keys and OpenRC credentials
+*id_ed25519
+*id_rsa
+*.pem
+*openrc*.sh
+
+# Ansible / Python
+*.retry
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vault_pass

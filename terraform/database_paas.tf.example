@@ -1,0 +1,33 @@
+# Альтернативный манифест управляемой PaaS СУБД MySQL 8.0 в VK Cloud (vkcs_db_instance).
+# Используется при наличии квоты на сервис Cloud Databases в проекте.
+
+resource "vkcs_db_instance" "mysql" {
+  name              = "mysql-leonteva"
+  availability_zone = "MS1"
+  flavor_id         = data.vkcs_compute_flavor.vm.id
+  size              = 10
+  volume_type       = "ceph-ssd"
+
+  datastore {
+    type    = "mysql"
+    version = "8.0"
+  }
+
+  network {
+    uuid            = vkcs_networking_network.prod_net.id
+    security_groups = [vkcs_networking_secgroup.db_sg.id]
+  }
+}
+
+resource "vkcs_db_database" "app_db" {
+  name    = var.db_name
+  dbms_id = vkcs_db_instance.mysql.id
+}
+
+resource "vkcs_db_user" "app_user" {
+  name      = var.db_user
+  password  = var.db_password
+  dbms_id   = vkcs_db_instance.mysql.id
+  databases = [vkcs_db_database.app_db.name]
+  host      = "%"
+}
