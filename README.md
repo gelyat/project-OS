@@ -70,7 +70,6 @@ terraform output
 cd ansible
 ansible-vault view group_vars/app/vault.yml
 ```
-*(Пароль Ansible Vault передаётся преподавателю отдельно в комментарии к сдаче работы.)*
 
 ### 3. Конфигурация серверов (Ansible)
 ```bash
